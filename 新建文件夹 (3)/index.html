@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医诊断系统 - 儿童中成药用药助手</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+        .header::before {
+            content: "👶";
+            font-size: 50px;
+            position: absolute;
+            left: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .header::after {
+            content: "🏥";
+            font-size: 50px;
+            position: absolute;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        .content {
+            padding: 30px;
+        }
+        /* 步骤指示器 */
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 10%;
+            right: 10%;
+            height: 4px;
+            background-color: #e0e0e0;
+            z-index: 1;
+        }
+        .step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+        .step-circle {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background-color: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+            color: #666;
+            transition: all 0.3s ease;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .step.active .step-circle {
+            background-color: #4CAF50;
+            color: white;
+            transform: scale(1.1);
+        }
+        .step.completed .step-circle {
+            background-color: #8BC34A;
+            color: white;
+        }
+        .step-label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+        .step.active .step-label {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        /* 步骤内容 */
+        .step-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        .step-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .section-title {
+            color: #4a4a4a;
+            font-size: 1.5em;
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #4CAF50;
+            display: flex;
+            align-items: center;
+        }
+        .section-title::before {
+            content: "📋";
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 15px;
+        }
+        .form-group label::after {
+            content: " *";
+            color: #e74c3c;
+        }
+        .form-group label.optional::after {
+            content: "";
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background-color: #f9f9f9;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #4CAF50;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+            outline: none;
+        }
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        .form-hint {
+            font-size: 13px;
+            color: #777;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 150px;
+        }
+        .btn i {
+            margin-right: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+            color: #555;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+        .btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        /* 聊天容器 */
+        .chat-container {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            padding: 20px;
+            height: 350px;
+            overflow-y: auto;
+            margin-bottom: 25px;
+            border: 1px solid #dee2e6;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 85%;
+            line-height: 1.5;
+            position: relative;
+        }
+        .user-message {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            margin-left: auto;
+            text-align: right;
+            border-bottom-right-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .assistant-message {
+            background: linear-gradient(135deg, #f1f8e9 0%, #dcedc8 100%);
+            margin-right: auto;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .message::before {
+            content: "";
+            position: absolute;
+            bottom: 10px;
+            width: 0;
+            height: 0;
+            border: 8px solid transparent;
+        }
+        .user-message::before {
+            right: -5px;
+            border-left-color: #bbdefb;
+            border-right: 0;
+        }
+        .assistant-message::before {
+            left: -5px;
+            border-right-color: #dcedc8;
+            border-left: 0;
+        }
+        /* 用药指导单 */
+        .prescription-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #4CAF50;
+        }
+        .prescription-header h3 {
+            color: #2e7d32;
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+        .prescription-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .prescription-table th {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        .prescription-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            background-color: white;
+        }
+        .prescription-table tr:nth-child(even) td {
+            background-color: #f9f9f9;
+        }
+        .prescription-table tr:hover td {
+            background-color: #f1f8e9;
+        }
+        .warning-box {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            border-left: 5px solid #ffc107;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 25px;
+        }
+        .warning-box h4 {
+            color: #856404;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .warning-box h4::before {
+            content: "⚠️";
+            margin-right: 10px;
+        }
+        /* 诊断卡片样式 */
+        .diagnosis-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+            border: 1px solid #dee2e6;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .diagnosis-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #6c757d;
+        }
+        .diagnosis-header::before {
+            content: "🏥";
+            font-size: 24px;
+            margin-right: 15px;
+        }
+        .diagnosis-title {
+            color: #2c3e50;
+            font-size: 1.3em;
+            margin: 0;
+        }
+        .diagnosis-subtitle {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin: 5px 0 0 0;
+        }
+        .diagnosis-content {
+            font-family: 'Microsoft YaHei', sans-serif;
+            line-height: 1.8;
+            color: #333;
+            white-space: pre-wrap;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+        }
+        .diagnosis-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .diagnosis-section h4 {
+            color: #2e7d32;
+            margin-top: 0;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .diagnosis-section h4::before {
+            content: "📋";
+            margin-right: 10px;
+        }
+        .diagnosis-divider {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #4CAF50, transparent);
+            margin: 25px 0;
+        }
+        .disclaimer {
+            font-size: 12px;
+            color: #777;
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .loading {
+            color: #4a4a4a;
+            font-style: italic;
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .error {
+            color: #c62828;
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 5px solid #e53935;
+        }
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 15px;
+            }
+            .header {
+                padding: 20px;
+            }
+            .header::before,
+            .header::after {
+                display: none;
+            }
+            .header h1 {
+                font-size: 1.8em;
+            }
+            .content {
+                padding: 20px;
+            }
+            .step-indicator {
+                flex-direction: column;
+                align-items: center;
+            }
+            .step-indicator::before {
+                display: none;
+            }
+            .step {
+                margin-bottom: 20px;
+                width: 100%;
+            }
+            .button-group {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
+        @media print {
+            .header, .step-indicator, .button-group, .disclaimer {
+                display: none;
+            }
+            .container {
+                box-shadow: none;
+            }
+            body {
+                background: white;
+                padding: 0;
+            }
+            .prescription-table th {
+                background-color: #4CAF50 !important;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>儿童中医智能诊断系统</h1>
+            <p>专为0-18岁儿童设计的中成药用药咨询助手</p>
+        </div>
+        
+        <div class="content">
+            <!-- 步骤指示器 -->
+            <div class="step-indicator">
+                <div class="step active" id="step1-indicator">
+                    <div class="step-circle">1</div>
+                    <div class="step-label">收集儿童信息</div>
+                </div>
+                <div class="step" id="step2-indicator">
+                    <div class="step-circle">2</div>
+                    <div class="step-label">诊断与建议</div>
+                </div>
+                <div class="step" id="step3-indicator">
+                    <div class="step-circle">3</div>
+                    <div class="step-label">用药指导单</div>
+                </div>
+            </div>
+    
+    <!-- 步骤1：收集儿童信息 -->
+    <div class="step-content active" id="step1">
+        <h2 class="section-title">收集儿童基本信息与症状</h2>
+        <form id="patient-form">
+            <div class="form-group">
+                <label for="patient-name" class="optional">儿童姓名：</label>
+                <input type="text" id="patient-name" placeholder="例如：小明（可选）">
+                <div class="form-hint">可填写小名或昵称，方便记录</div>
+            </div>
+            <div class="form-group">
+                <label for="patient-age">年龄：</label>
+                <input type="number" id="patient-age" min="0" max="18" placeholder="例如：5" required>
+                <div class="form-hint">请输入0-18岁的整数年龄，婴幼儿请填写月龄（如6个月填0.5）</div>
+            </div>
+            <div class="form-group">
+                <label for="patient-weight">体重（公斤）：</label>
+                <input type="number" id="patient-weight" min="0" max="100" step="0.1" placeholder="例如：18.5">
+                <div class="form-hint">体重有助于精确计算用药剂量</div>
+            </div>
+            <div class="form-group">
+                <label for="patient-gender">性别：</label>
+                <select id="patient-gender" required>
+                    <option value="">请选择</option>
+                    <option value="男">男孩</option>
+                    <option value="女">女孩</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="main-symptom">主要症状：</label>
+                <textarea id="main-symptom" placeholder="请详细描述孩子的主要不适，例如：&#10;- 咳嗽（干咳/有痰）&#10;- 发烧（体温多少度）&#10;- 流鼻涕/鼻塞&#10;- 食欲不振&#10;- 精神状态等" required></textarea>
+                <div class="form-hint">请尽量描述具体症状，包括程度、特点等</div>
+            </div>
+            <div class="form-group">
+                <label for="symptom-duration">症状持续时间：</label>
+                <input type="text" id="symptom-duration" placeholder="例如：今天早上开始、2天、1周">
+                <div class="form-hint">症状开始的时间及持续多久</div>
+            </div>
+            <div class="form-group">
+                <label for="other-symptoms" class="optional">其他伴随症状：</label>
+                <textarea id="other-symptoms" placeholder="例如：&#10;- 是否有痰、痰的颜色&#10;- 是否怕冷或怕热&#10;- 大小便情况（次数、颜色）&#10;- 睡眠状况&#10;- 饮食偏好变化等"></textarea>
+                <div class="form-hint">如有其他不适，请一并描述</div>
+            </div>
+            <div class="form-group">
+                <label for="medical-history" class="optional">重要病史与过敏史：</label>
+                <textarea id="medical-history" placeholder="例如：&#10;- 药物过敏史（如青霉素过敏）&#10;- 食物过敏史（如鸡蛋、牛奶）&#10;- 慢性疾病（如哮喘、湿疹）&#10;- 近期用药情况&#10;- 育苗接种情况等"></textarea>
+                <div class="form-hint">请务必填写过敏史，这对用药安全至关重要</div>
+            </div>
+            <div class="button-group">
+                <button type="button" class="btn btn-primary" onclick="submitPatientInfo()">
+                    <i>🔍</i> 提交并获取诊断
+                </button>
+                <button type="reset" class="btn btn-secondary">
+                    <i>🔄</i> 重置表单
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- 步骤2：显示诊断和用药建议 -->
+    <div class="step-content" id="step2">
+        <h2 class="section-title">中医诊断与用药建议</h2>
+        <div class="chat-container" id="chat-container"></div>
+        <div class="button-group">
+            <button class="btn btn-primary" onclick="generatePrescription()">
+                <i>📋</i> 生成用药指导单
+            </button>
+            <button class="btn btn-secondary" onclick="goToStep(1)">
+                <i>✏️</i> 修改儿童信息
+            </button>
+        </div>
+    </div>
+    
+    <!-- 步骤3：用药指导单 -->
+    <div class="step-content" id="step3">
+        <h2 class="section-title">儿童用药指导单</h2>
+        <div id="prescription-content">
+            <!-- 用药指导单将在这里动态生成 -->
+        </div>
+        <div class="button-group">
+            <button class="btn btn-primary" onclick="printPrescription()">
+                <i>🖨️</i> 打印指导单
+            </button>
+            <button class="btn btn-secondary" onclick="goToStep(1)">
+                <i>➕</i> 新建诊断
+            </button>
+        </div>
+    </div>
+    
+        </div>
+    </div>
+    
+    <div class="disclaimer">
+        <p><strong>儿童用药安全提醒：</strong>本系统提供的诊断和用药建议仅供参考，不能替代专业医疗建议。儿童用药需特别谨慎，请务必遵医嘱，用药前仔细阅读说明书，并在医生或药师指导下使用。如有疑问或症状加重，请立即就医。</p>
+    </div>
+
+    <script>
+        // 智能体配置
+        const AGENT_ID = "sMYLJH39TQX4";
+        const API_TOKEN = "hP61UVruYG32fdkvGgZT3d4QeD8BdFWq";
+        const API_URL = "https://yuanqi.tencent.com/openapi/v1/agent/chat/completions";
+        
+        // 存储对话历史
+        let conversationHistory = [];
+        let patientData = {}; // 存储患者信息
+        let diagnosisResponse = ''; // 存储诊断回复
+        
+        // 步骤管理
+        function goToStep(step) {
+            // 更新步骤指示器
+            document.querySelectorAll('.step').forEach((el, index) => {
+                el.classList.remove('active', 'completed');
+                if (index + 1 < step) {
+                    el.classList.add('completed');
+                } else if (index + 1 === step) {
+                    el.classList.add('active');
+                }
+            });
+            
+            // 显示对应步骤的内容
+            document.querySelectorAll('.step-content').forEach((el, index) => {
+                el.classList.remove('active');
+                if (index + 1 === step) {
+                    el.classList.add('active');
+                }
+            });
+            
+            // 如果进入步骤2，清空聊天容器
+            if (step === 2) {
+                document.getElementById('chat-container').innerHTML = '';
+                conversationHistory = [];
+            }
+            
+            // 滚动到顶部
+            window.scrollTo(0, 0);
+        }
+        
+        // 提交儿童信息
+        async function submitPatientInfo() {
+            // 收集表单数据
+            patientData = {
+                name: document.getElementById('patient-name').value.trim() || '儿童',
+                age: document.getElementById('patient-age').value,
+                weight: document.getElementById('patient-weight').value,
+                gender: document.getElementById('patient-gender').value,
+                mainSymptom: document.getElementById('main-symptom').value.trim(),
+                duration: document.getElementById('symptom-duration').value.trim(),
+                otherSymptoms: document.getElementById('other-symptoms').value.trim(),
+                medicalHistory: document.getElementById('medical-history').value.trim()
+            };
+            
+            // 验证必填字段
+            if (!patientData.age || !patientData.gender || !patientData.mainSymptom) {
+                alert('请填写年龄、性别和主要症状');
+                return;
+            }
+            
+            // 构建查询消息，明确是儿童
+            let weightInfo = patientData.weight ? `，体重${patientData.weight}公斤` : '';
+            const query = `我已经提供了以下完整的儿童信息，请直接给出中医诊断和用药建议，不要再询问更多信息：
+【儿童信息】姓名：${patientData.name}，年龄：${patientData.age}岁${weightInfo}，性别：${patientData.gender}。
+【症状描述】主要症状：${patientData.mainSymptom}。症状持续时间：${patientData.duration || '未提供'}。其他症状：${patientData.otherSymptoms || '无'}。
+【病史】重要病史与过敏史：${patientData.medicalHistory || '无'}。
+请根据以上信息，直接提供中医辨证分析和适合儿童的中成药用药建议。请特别注意儿童用药安全。`;
+            
+            // 切换到步骤2
+            goToStep(2);
+            
+            // 显示用户消息
+            appendMessage('user', `【儿童信息】${patientData.name}，${patientData.age}岁${weightInfo}，${patientData.gender}。主要症状：${patientData.mainSymptom}`);
+            
+            // 发送查询到智能体
+            await sendMessageToAgent(query);
+        }
+        
+        // 发送消息到智能体
+        async function sendMessageToAgent(message) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            // 禁用步骤2的按钮
+            document.querySelector('#step2 .btn-primary').disabled = true;
+            document.querySelector('#step2 .btn-secondary').disabled = true;
+            
+            // 显示加载消息
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading';
+            loadingDiv.textContent = '正在分析，请稍候...';
+            chatContainer.appendChild(loadingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // 添加到对话历史
+            conversationHistory.push({
+                role: "user",
+                content: [
+                    {
+                        type: "text",
+                        text: message
+                    }
+                ]
+            });
+            
+            try {
+                // 准备请求数据
+                const requestData = {
+                    assistant_id: AGENT_ID,
+                    user_id: "user_" + Date.now(),
+                    stream: false,
+                    messages: conversationHistory
+                };
+                
+                // 发送请求到智能体
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'X-Source': 'openapi',
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // 解析智能体响应
+                if (data.choices && data.choices.length > 0) {
+                    const choice = data.choices[0];
+                    let assistantMessage = '';
+                    
+                    // 检查是否有工具调用错误
+                    let toolError = false;
+                    if (choice.message && choice.message.steps) {
+                        for (let step of choice.message.steps) {
+                            if (step.tool_call_error === true) {
+                                toolError = true;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // 如果有工具调用错误，显示默认回复
+                    if (toolError) {
+                        assistantMessage = "抱歉，暂时无法获取详细的药品信息。建议您：\n1. 仔细阅读药品说明书，按照说明书上的用法用量和注意事项使用。\n2. 咨询医生或药师，获取专业的用药指导。\n3. 如果孩子出现不适，请及时就医。";
+                    } else {
+                        // 正常解析回复
+                        if (choice.message && choice.message.content) {
+                            assistantMessage = choice.message.content;
+                        } else if (choice.delta && choice.delta.content) {
+                            assistantMessage = choice.delta.content;
+                        }
+                    }
+                    
+                    // 存储诊断回复
+                    diagnosisResponse = assistantMessage;
+                    
+                    // 移除加载消息
+                    chatContainer.removeChild(loadingDiv);
+                    
+                    // 显示助手回复
+                    appendMessage('assistant', assistantMessage);
+                    
+                    // 检测是否在询问信息
+                    const isAskingQuestions = assistantMessage.includes('年龄是？') || 
+                                             assistantMessage.includes('症状是什么？') ||
+                                             assistantMessage.includes('请提供') ||
+                                             assistantMessage.includes('需要了解') ||
+                                             assistantMessage.includes('请补充');
+                    
+                    if (isAskingQuestions) {
+                        // 添加提示消息
+                        setTimeout(() => {
+                            appendMessage('error', '提示：智能体正在询问更多信息。您可以：1) 点击"生成用药指导单"查看友好提示，或 2) 点击"修改儿童信息"补充更详细的信息。');
+                        }, 500);
+                    }
+                    
+                    // 将助手响应添加到对话历史
+                    conversationHistory.push({
+                        role: "assistant",
+                        content: [
+                            {
+                                type: "text",
+                                text: assistantMessage
+                            }
+                        ]
+                    });
+                    
+                    // 启用步骤2的按钮
+                    document.querySelector('#step2 .btn-primary').disabled = false;
+                    document.querySelector('#step2 .btn-secondary').disabled = false;
+                    
+                    // 自动滚动到底部
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                } else {
+                    throw new Error('无法解析智能体响应');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                // 移除加载消息
+                if (loadingDiv.parentNode === chatContainer) {
+                    chatContainer.removeChild(loadingDiv);
+                }
+                appendMessage('error', `抱歉，发生错误：${error.message}`);
+                // 启用按钮
+                document.querySelector('#step2 .btn-primary').disabled = false;
+                document.querySelector('#step2 .btn-secondary').disabled = false;
+            }
+        }
+        
+        // 生成用药指导单
+        function generatePrescription() {
+            if (!diagnosisResponse) {
+                alert('请先获取诊断建议');
+                return;
+            }
+            
+            // 检测智能体是否在询问信息
+            const isAskingQuestions = diagnosisResponse.includes('年龄是？') || 
+                                     diagnosisResponse.includes('症状是什么？') ||
+                                     diagnosisResponse.includes('请提供') ||
+                                     diagnosisResponse.includes('需要了解') ||
+                                     diagnosisResponse.includes('请补充');
+            
+            // 切换到步骤3
+            goToStep(3);
+            
+            // 解析诊断回复，提取关键信息
+            const prescriptionContent = document.getElementById('prescription-content');
+            
+            // 如果智能体在询问信息，显示友好提示
+            if (isAskingQuestions) {
+                prescriptionContent.innerHTML = `
+                    <div style="text-align: center; padding: 50px 20px;">
+                        <div style="font-size: 80px; margin-bottom: 20px;">🤖</div>
+                        <h3 style="color: #e74c3c; margin-bottom: 15px;">智能体需要更多信息</h3>
+                        <p style="font-size: 16px; color: #555; margin-bottom: 30px; max-width: 600px; margin-left: auto; margin-right: auto;">
+                            智能体没有直接给出诊断，而是询问更多信息。这可能是因为：
+                        </p>
+                        <ul style="text-align: left; max-width: 500px; margin: 0 auto 30px; color: #666;">
+                            <li>症状描述不够详细</li>
+                            <li>需要了解孩子的具体体质</li>
+                            <li>智能体配置了安全优先的回复模式</li>
+                        </ul>
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
+                            <h4 style="color: #2c3e50; margin-bottom: 15px;">建议：</h4>
+                            <p style="color: #555; margin-bottom: 10px;">1. 返回修改儿童信息，补充更详细的症状描述</p>
+                            <p style="color: #555; margin-bottom: 10px;">2. 在症状描述中包括：体温、咳嗽特点、痰的颜色等</p>
+                            <p style="color: #555;">3. 或直接咨询专业医生获取诊断</p>
+                        </div>
+                        <button onclick="goToStep(1)" class="btn btn-primary" style="padding: 12px 40px;">
+                            <i>✏️</i> 返回补充信息
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 正常解析流程
+            const lines = diagnosisResponse.split('\n');
+            let medicationName = '';
+            let usage = '';
+            let dosage = '';
+            let precautions = '';
+            
+            // 尝试查找常见关键词
+            for (let line of lines) {
+                if (line.includes('推荐') || line.includes('建议用药') || line.includes('中成药')) {
+                    medicationName = line;
+                } else if (line.includes('用法') || line.includes('服用方法')) {
+                    usage = line;
+                } else if (line.includes('用量') || line.includes('剂量')) {
+                    dosage = line;
+                } else if (line.includes('注意') || line.includes('禁忌')) {
+                   precautions = line;
+                }
+            }
+            
+            // 如果没有找到，则使用整个回复
+            if (!medicationName && !usage && !dosage) {
+                medicationName = diagnosisResponse;
+            }
+            
+            // 生成体重信息
+            let weightInfo = patientData.weight ? `${patientData.weight}公斤` : '未提供';
+            
+            // 生成用药指导单HTML
+            let prescriptionHTML = `
+                <div class="prescription-header">
+                    <h3>儿童中医用药指导单</h3>
+                    <p>生成时间：${new Date().toLocaleString()}</p>
+                </div>
+                
+                <h3>儿童基本信息</h3>
+                <table class="prescription-table">
+                    <tr><th>姓名</th><td>${patientData.name}</td></tr>
+                    <tr><th>年龄</th><td>${patientData.age}岁</td></tr>
+                    <tr><th>体重</th><td>${weightInfo}</td></tr>
+                    <tr><th>性别</th><td>${patientData.gender}</td></tr>
+                    <tr><th>主要症状</th><td>${patientData.mainSymptom}</td></tr>
+                    <tr><th>症状持续时间</th><td>${patientData.duration || '未提供'}</td></tr>
+                    <tr><th>重要病史</th><td>${patientData.medicalHistory || '无特殊病史'}</td></tr>
+                </table>
+                
+                <h3>中医辨证分析与建议</h3>
+                <div class="diagnosis-card">
+                    <div class="diagnosis-header">
+                        <div>
+                            <h4 class="diagnosis-title">中医辨证分析报告</h4>
+                            <p class="diagnosis-subtitle">基于智能体分析，仅供参考</p>
+                        </div>
+                    </div>
+                    
+                    <div class="diagnosis-section">
+                        <h4>辨证分析</h4>
+                        <div class="diagnosis-content">${diagnosisResponse}</div>
+                    </div>
+                    
+                    <div class="diagnosis-divider"></div>
+                    
+                    <div class="diagnosis-section">
+                        <h4>重要说明</h4>
+                        <div style="color: #666; font-size: 0.95em;">
+                            <p>1. 以上分析基于您提供的症状信息，仅供参考</p>
+                            <p>2. 中医诊断需四诊合参，建议咨询专业中医师</p>
+                            <p>3. 儿童用药需特别谨慎，请务必遵医嘱</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <h3>儿童用药指导方案</h3>
+                <div class="diagnosis-card">
+                    <div class="diagnosis-header">
+                        <div>
+                            <h4 class="diagnosis-title">用药指导方案</h4>
+                            <p class="diagnosis-subtitle">基于中医辨证分析，仅供参考</p>
+                        </div>
+                    </div>
+                    
+                    <table class="prescription-table">
+                        <tr><th style="width: 30%;">项目</th><th>内容</th></tr>
+                        <tr><td><strong>推荐中成药</strong></td><td>${medicationName || '请参考上述诊断建议'}</td></tr>
+                        <tr><td><strong>服用方法</strong></td><td>${usage || '请遵医嘱或参考药品说明书'}</td></tr>
+                        <tr><td><strong>用量（参考）</strong></td><td>${dosage || '请遵医嘱或参考药品说明书'}</td></tr>
+                        <tr><td><strong>服药时间</strong></td><td>建议饭后30分钟服用，具体时间请遵医嘱</td></tr>
+                        <tr><td><strong>用药疗程</strong></td><td>一般3-5天，如症状未缓解请就医复查</td></tr>
+                        <tr><td><strong>重要注意事项</strong></td><td>${precautions || '1. 用药期间注意观察孩子反应<br>2. 如出现不适立即停药并就医<br>3. 药品请存放在儿童不能接触的地方'}</td></tr>
+                    </table>
+                </div>
+                
+                <div class="warning-box">
+                    <h4>儿童用药安全警示与注意事项</h4>
+                    <ul>
+                        <li><strong>严格遵医嘱：</strong>本指导单仅供参考，具体用药请务必遵医嘱，切勿自行用药</li>
+                        <li><strong>仔细阅读说明书：</strong>用药前请仔细阅读药品说明书，特别是禁忌症、不良反应和注意事项</li>
+                        <li><strong>过敏监测：</strong>首次用药需密切观察，如出现皮疹、呼吸困难、面部肿胀等过敏反应立即停药并紧急就医</li>
+                        <li><strong>剂量准确：</strong>请严格按照医嘱或说明书剂量使用，切勿自行增减剂量，儿童用药剂量需根据体重精确计算</li>
+                        <li><strong>药品存放：</strong>所有药品必须放在儿童不能接触的地方，防止误服，注意药品保质期</li>
+                        <li><strong>及时就医：</strong>如用药后症状未缓解或加重，或出现新症状，请立即就医复诊</li>
+                        <li><strong>中西药间隔：</strong>如需同时服用中成药和西药，请咨询医生或药师，避免药物相互作用</li>
+                    </ul>
+                </div>
+                
+                <div style="margin-top: 25px; text-align: center; font-size: 14px; color: #666; background: #f8f9fa; padding: 20px; border-radius: 10px; border: 1px dashed #dee2e6;">
+                    <p><strong>免责声明：</strong>本系统由AI辅助生成，所有诊断和用药建议仅供参考，不能替代专业医疗诊断和治疗</p>
+                    <p>儿童健康无小事，建议定期带儿童进行健康体检，建立健康档案，如有疑问请及时咨询专业医生或药师</p>
+                </div>
+            `;
+            
+            prescriptionContent.innerHTML = prescriptionHTML;
+        }
+        
+        // 打印用药指导单
+        function printPrescription() {
+            window.print();
+        }
+        
+        // 添加消息到聊天容器
+        function appendMessage(role, text) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            
+            if (role === 'user') {
+                messageDiv.className = 'message user-message';
+            } else if (role === 'assistant') {
+                messageDiv.className = 'message assistant-message';
+            } else if (role === 'error') {
+                messageDiv.className = 'error';
+            }
+            
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            goToStep(1);
+        });
+    </script>
+</body>
+</html>
