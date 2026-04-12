@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
+      base: './', // 部署到服务器，建议将静态资源路径设置为相对路径
       server: {
         port: 3000,
         host: '0.0.0.0',

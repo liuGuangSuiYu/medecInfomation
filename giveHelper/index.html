@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>儿童清咽解热口服液精准给药助手</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+    body { font-family: 'Noto Sans SC', system-ui, -apple-system, sans-serif; }
+    .slider-track { position: relative; height: 6px; background: #e2e8f0; border-radius: 3px; cursor: pointer; }
+    .slider-range { position: absolute; height: 100%; background: linear-gradient(to right, #3b82f6, #6366f1); border-radius: 3px; }
+    .slider-thumb { position: absolute; width: 20px; height: 20px; background: white; border: 2px solid #3b82f6; border-radius: 50%; top: 50%; transform: translate(-50%, -50%); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .card-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+    .markdown-body { font-size: 15px; line-height: 1.8; }
+    .markdown-body strong { font-weight: 700; color: #b45309; }
+    .markdown-body p { margin: 0.6em 0; }
+    .markdown-body ul { padding-left: 1.4em; margin: 0.4em 0; }
+    .markdown-body li { margin: 0.3em 0; }
+    @media print {
+      .print-hidden { display: none !important; }
+      .print-block { display: block !important; }
+      body { background: white; }
+    }
+    .print-block { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-spin { animation: spin 1s linear infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .animate-pulse { animation: pulse 2s cubic-bezier(0.4,0,0.6,1) infinite; }
+    /* 统一字体大小 */
+    .text-content { font-size: 15px; }
+    .text-label { font-size: 14px; }
+    .text-small { font-size: 13px; }
+    .text-highlight { font-size: 16px; font-weight: 600; }
+    /* 症状标签样式 */
+    .symptom-tag { transition: all 0.2s ease; }
+    .symptom-tag.active { background-color: #3b82f6; color: white; }
+    /* 上传区域样式 */
+    .upload-area { border: 2px dashed #e2e8f0; transition: all 0.3s ease; }
+    .upload-area:hover { border-color: #3b82f6; background-color: #eff6ff; }
+    /* 验证报告样式 */
+    .validation-score { transition: all 0.3s ease; }
+    .score-high { color: #10b981; }
+    .score-medium { color: #f59e0b; }
+    .score-low { color: #ef4444; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-50 bg-white border-b border-slate-200 print-hidden">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-800 leading-tight">儿童清咽解热口服液</h1>
+          <p class="text-sm text-slate-400 leading-tight">精准给药助手</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-5 space-y-4">
+
+    <!-- 1. 患者症状输入与中医辩证分析 -->
+    <section class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 print-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-purple-500 to-pink-500 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4"/><path d="M12 16h.01"/><path d="M22 12c-1 0-3-1-3-3s2-3 3-3 3 1 3 3-2 3-3 3"/><path d="M2 12c1 0 3-1 3-3s-2-3-3-3-3 1-3 3 2 3 3 3"/></svg>
+        <div>
+          <h2 class="text-label font-semibold text-white leading-tight">症状输入与中医辩证分析</h2>
+          <p class="text-sm text-purple-100 mt-0.5">请描述患儿症状，系统将进行中医辩证分析</p>
+        </div>
+      </div>
+      <div class="p-5 space-y-5">
+        <!-- 症状描述文本输入 -->
+        <div class="space-y-3">
+          <label class="text-label font-semibold text-slate-600">症状描述</label>
+          <textarea id="symptom-description" placeholder="请详细描述患儿的症状，如：发热、咳嗽、咽痛等具体表现..." class="w-full p-4 border-2 border-slate-200 focus:border-purple-400 rounded-xl text-content outline-none transition-colors resize-none" rows="4"></textarea>
+        </div>
+        
+        <!-- 预设症状标签 -->
+        <div class="space-y-3">
+          <label class="text-label font-semibold text-slate-600">常见症状（可多选）</label>
+          <div class="flex flex-wrap gap-2" id="symptom-tags">
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '发热')">发热</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '咳嗽')">咳嗽</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '咽痛')">咽痛</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '鼻塞')">鼻塞</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '流涕')">流涕</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '口渴')">口渴</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '头痛')">头痛</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '微恶风寒')">微恶风寒</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '舌红')">舌红</button>
+            <button class="symptom-tag px-3 py-1.5 text-sm rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" onclick="toggleSymptomTag(this, '苔薄黄')">苔薄黄</button>
+          </div>
+        </div>
+        
+        <!-- 医疗记录上传 -->
+        <div class="space-y-3">
+          <label class="text-label font-semibold text-slate-600">医疗记录上传（选填）</label>
+          <div class="upload-area rounded-xl p-6 text-center" id="upload-area" onclick="document.getElementById('medical-records').click()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <p class="text-content text-slate-600 mb-2">点击或拖拽文件到此处上传</p>
+            <p class="text-sm text-slate-400">支持图片、PDF等格式</p>
+            <input type="file" id="medical-records" class="hidden" accept="image/*,.pdf" multiple onchange="handleFileUpload(this)">
+          </div>
+        </div>
+        
+        <!-- 分析按钮 -->
+        <div class="flex justify-center pt-2">
+          <button onclick="analyzeSymptoms()" class="inline-flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 px-6 py-2.5 rounded-xl shadow-sm transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c-1 0-3-1-3-3s2-3 3-3 3 1 3 3-2 3-3 3"/><path d="M2 12c1 0 3-1 3-3s-2-3-3-3-3 1-3 3 2 3 3 3"/></svg>
+            开始中医辩证分析
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 中医适应症与症候 -->
+    <section class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.9C15.5 4.9 17 3.5 19 2c1 2 2 4.5 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        <h2 class="text-label font-semibold text-slate-700">中医适应症与症候</h2>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="bg-emerald-50 rounded-xl p-4">
+          <span class="card-label text-emerald-600">功能主治</span>
+          <p class="text-content text-slate-600 mt-2 leading-relaxed">清热解毒，解表清咽。</p>
+        </div>
+        <div class="bg-emerald-50 rounded-xl p-4">
+          <span class="card-label text-emerald-600">适用症候</span>
+          <p class="text-content text-slate-600 mt-2 leading-relaxed">用于小儿<span class="font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">外感风热</span>引起的发热、头痛、咳嗽、咽痛；或伴有微恶风寒、鼻塞流浊涕、口渴、舌红苔薄黄等。</p>
+        </div>
+        <div class="bg-emerald-50 rounded-xl p-4">
+          <span class="card-label text-emerald-600">西医参考</span>
+          <p class="text-content text-slate-600 mt-2 leading-relaxed">急性咽炎、急性扁桃体炎见上述证候者。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 患儿信息录入 -->
+    <section class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 print-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>
+        <div>
+          <h2 class="text-label font-semibold text-white leading-tight">患儿信息录入</h2>
+          <p class="text-sm text-blue-100 mt-0.5">请输入患儿的年龄和体重</p>
+        </div>
+      </div>
+      <div class="p-5 space-y-5">
+        <!-- Age -->
+        <div class="space-y-3">
+          <div class="flex justify-between items-center">
+            <span class="text-label font-semibold text-slate-600">年龄</span>
+            <div class="flex bg-slate-100 rounded-lg p-1">
+              <button id="btn-year" onclick="setAgeUnit(false)" class="px-4 py-1.5 text-sm rounded-md bg-white text-blue-600 shadow-sm font-semibold">岁</button>
+              <button id="btn-month" onclick="setAgeUnit(true)" class="px-4 py-1.5 text-sm rounded-md text-slate-400 hover:text-slate-600 font-medium">月龄</button>
+            </div>
+          </div>
+          <div class="relative">
+            <input type="number" id="age-input" value="3.5" oninput="updateAge(this.value)" class="w-full text-center py-5 border-2 border-slate-200 focus:border-blue-400 rounded-xl text-2xl font-bold outline-none transition-colors" step="0.1" min="1.0" max="15.0">
+            <span id="age-unit-label" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-label font-medium">岁</span>
+          </div>
+          <div id="slider-container" class="space-y-1.5">
+            <div class="slider-track" id="slider-track">
+              <div class="slider-range" id="slider-range"></div>
+              <div class="slider-thumb" id="slider-thumb"></div>
+            </div>
+            <div class="flex justify-between text-sm text-slate-400">
+              <span>1.0 岁</span>
+              <span>15.0 岁</span>
+            </div>
+          </div>
+        </div>
+        <!-- Weight -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <label class="text-label font-semibold text-slate-600 flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+            体重 <span class="text-slate-400 font-normal text-sm">(选填)</span>
+          </label>
+          <div class="relative">
+            <input type="number" id="weight-input" value="" oninput="updateWeight(this.value)" placeholder="如 15" class="w-full text-center py-4 border-2 border-slate-200 focus:border-blue-400 rounded-xl text-xl font-bold outline-none transition-colors">
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-label font-medium">kg</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 辩证分析结果 -->
+    <section id="diagnosis-result" class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 relative hidden">
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 to-pink-500"></div>
+      <div class="px-5 pt-5 pb-1">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+          </div>
+          <h2 class="text-label font-semibold text-slate-700">中医辩证分析结果</h2>
+        </div>
+      </div>
+      <div class="px-5 pb-5 space-y-4">
+        <!-- 辩证结论 -->
+        <div class="bg-purple-50 rounded-xl p-4 border border-purple-100">
+          <h3 class="text-sm font-semibold text-purple-700 mb-2">辩证结论</h3>
+          <p id="diagnosis-conclusion" class="text-content text-slate-700">--</p>
+        </div>
+        
+        <!-- 核心症状 -->
+        <div class="bg-purple-50 rounded-xl p-4 border border-purple-100">
+          <h3 class="text-sm font-semibold text-purple-700 mb-2">核心症状</h3>
+          <div id="core-symptoms" class="text-content text-slate-700">--</div>
+        </div>
+        
+        <!-- 验证报告 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+          <h3 class="text-sm font-semibold text-slate-700 mb-3">验证报告</h3>
+          
+          <!-- 匹配度评分 -->
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm text-slate-600">匹配度评分</span>
+            <span id="match-score" class="text-content font-bold validation-score">--</span>
+          </div>
+          
+          <!-- 关键症状对应关系 -->
+          <div class="mb-3">
+            <h4 class="text-sm font-medium text-slate-600 mb-2">关键症状对应关系</h4>
+            <div id="symptom-correspondence" class="text-sm text-slate-600">--</div>
+          </div>
+          
+          <!-- 差异分析 -->
+          <div>
+            <h4 class="text-sm font-medium text-slate-600 mb-2">差异分析</h4>
+            <div id="difference-analysis" class="text-sm text-slate-600">--</div>
+          </div>
+        </div>
+        
+        <!-- 重新分析按钮 -->
+        <div class="flex justify-center">
+          <button onclick="resetDiagnosis()" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-slate-600 hover:bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+            重新分析
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 推荐剂量 (show only when age & weight entered) -->
+    <section id="dose-card" class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 relative hidden">
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
+      <div class="px-5 pt-5 pb-1">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+          </div>
+          <h2 class="text-label font-semibold text-slate-700">推荐剂量</h2>
+        </div>
+        <!-- Dose Display -->
+        <div class="flex items-baseline gap-2 mb-5">
+          <span id="dose-value" class="text-5xl font-black text-slate-800">0.0</span>
+          <span class="text-lg font-semibold text-slate-400">ml</span>
+          <span class="text-label text-slate-400 ml-2">每日 3 次</span>
+        </div>
+      </div>
+      <div class="px-5 pb-5 space-y-3">
+        <!-- Patient Info -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-4">
+            <p class="card-label text-slate-400 mb-1">患儿年龄</p>
+            <p id="summary-age" class="text-content font-bold text-slate-700">-- 岁</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4">
+            <p class="card-label text-slate-400 mb-1">患儿体重</p>
+            <p id="summary-weight" class="text-content font-bold text-slate-700">-- kg</p>
+          </div>
+        </div>
+        <!-- 说明书推荐剂量 -->
+        <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
+          <h3 class="text-sm font-semibold text-emerald-700 mb-3">说明书推荐剂量</h3>
+          <ul class="space-y-2 text-content text-slate-600">
+            <li class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              1-3岁：5ml
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              4-7岁：10ml
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              8-11岁：15ml
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              12-15岁：20ml
+            </li>
+          </ul>
+        </div>
+        <!-- Print Button -->
+        <div class="flex justify-center pt-1 print-hidden">
+          <button onclick="window.print()" class="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+            打印用药指导
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. AI 个性化用药指导 -->
+    <section class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 print-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-500 to-orange-400 flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.278L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        </div>
+        <div>
+          <h2 class="text-label font-semibold text-white leading-tight">AI 个性化用药指导</h2>
+          <p class="text-sm text-amber-100 mt-0.5">用药指导单</p>
+        </div>
+      </div>
+
+      <div class="p-5">
+        <!-- Initial -->
+        <div id="ai-initial" class="text-center py-6 space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-50 border-2 border-amber-100 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          </div>
+          <div>
+            <p class="text-content font-semibold text-slate-600">点击下方按钮生成专属用药指导</p>
+            <p class="text-sm text-slate-400 mt-1">由 AI 辅助生成，用药请遵医嘱</p>
+          </div>
+          <button onclick="generateGuide()" class="inline-flex items-center gap-2 text-sm font-semibold text-white bg-gradient-to-r from-amber-500 to-orange-400 hover:from-amber-600 hover:to-orange-500 px-6 py-2.5 rounded-xl shadow-sm transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.278L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            生成用药指导
+          </button>
+        </div>
+
+        <!-- Loading -->
+        <div id="ai-loading" class="hidden flex-col items-center justify-center py-8 space-y-3">
+          <div class="w-14 h-14 rounded-full border-4 border-amber-200 border-t-amber-500 animate-spin"></div>
+          <p class="text-content text-slate-500 animate-pulse">正在生成个性化用药指导...</p>
+        </div>
+
+        <!-- Result -->
+        <div id="ai-result" class="hidden space-y-3">
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+            <div class="flex items-center gap-1.5 mb-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+              <span class="text-sm font-semibold text-slate-500">婴幼儿用药指导</span>
+            </div>
+            <div id="ai-content" class="markdown-body text-slate-600"></div>
+          </div>
+          <div class="flex justify-center">
+            <button onclick="generateGuide()" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-slate-600 hover:bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+              重新生成
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Print-only section -->
+    <div class="print-block space-y-5 pt-4">
+      <div class="border-t-2 border-slate-800 pt-4">
+        <h2 class="text-lg font-bold text-center mb-5">药学咨询单 / 用药指导标签</h2>
+        <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
+          <div class="border border-slate-300 p-3 rounded"><span class="text-slate-500">患儿年龄:</span><span id="print-age" class="ml-2 font-semibold">3.5 岁</span></div>
+          <div class="border border-slate-300 p-3 rounded"><span class="text-slate-500">患儿体重:</span><span id="print-weight" class="ml-2 font-semibold">未提供</span></div>
+        </div>
+        <div class="border-2 border-slate-800 p-5 rounded-lg text-center mb-4">
+          <div class="text-sm text-slate-500 mb-1">每次推荐剂量</div>
+          <div id="print-dose" class="text-4xl font-bold">8.0 ml</div>
+          <div class="text-base mt-1">每日 3 次</div>
+        </div>
+        <div id="print-guide" class="hidden border-2 border-slate-800 p-5 rounded-lg">
+          <h3 class="font-bold mb-3 text-sm flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.278L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            婴幼儿用药指导
+          </h3>
+          <div id="print-guide-content" class="text-sm text-slate-700"></div>
+        </div>
+        <div class="text-sm text-slate-400 text-center mt-10 border-t border-slate-200 pt-3">
+          本工具仅供临床参考，具体用药请遵医嘱。生成时间: <span id="print-time"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="text-center text-sm text-slate-300 py-3 print-hidden">
+      免责声明：本工具仅供临床参考，具体用药请遵医嘱。
+    </div>
+  </main>
+
+  <script>
+    const DEEPSEEK_API_KEY = 'sk-c418d7f90497486b946b4ea26e47b096';
+    const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
+
+    const doseData = [
+      { age: 1.0,  dose: 5.0,  min: 1.67,  max: 2.50  },
+      { age: 2.0,  dose: 5.0,  min: 1.67,  max: 2.50  },
+      { age: 3.0,  dose: 5.0,  min: 2.50,  max: 3.33  },
+      { age: 4.0,  dose: 10.0, min: 5.00,  max: 6.67  },
+      { age: 5.0,  dose: 10.0, min: 5.00,  max: 6.67  },
+      { age: 6.0,  dose: 10.0, min: 5.00,  max: 12.50 },
+      { age: 7.0,  dose: 10.0, min: 6.67,  max: 12.50 },
+      { age: 8.0,  dose: 15.0, min: 10.00, max: 18.75 },
+      { age: 9.0,  dose: 15.0, min: 10.00, max: 18.75 },
+      { age: 10.0, dose: 15.0, min: 10.00, max: 18.75 },
+      { age: 11.0, dose: 15.0, min: 12.50, max: 18.00 },
+      { age: 12.0, dose: 20.0, min: 16.67, max: 24.00 },
+      { age: 13.0, dose: 20.0, min: 16.67, max: 24.00 },
+      { age: 14.0, dose: 20.0, min: 16.67, max: 24.00 },
+      { age: 15.0, dose: 20.0, min: 16.67, max: 24.00 }
+    ];
+    
+    // 回归方程计算剂量模型
+    const regressionDoseData = [
+      { age: 1.0,  dose: 5.329 },
+      { age: 2.0,  dose: 6.391 },
+      { age: 3.0,  dose: 7.365 },
+      { age: 4.0,  dose: 8.251 },
+      { age: 5.0,  dose: 9.049 },
+      { age: 6.0,  dose: 9.759 },
+      { age: 7.0,  dose: 10.381 },
+      { age: 8.0,  dose: 10.915 },
+      { age: 9.0,  dose: 11.361 },
+      { age: 10.0, dose: 11.719 },
+      { age: 11.0, dose: 11.989 },
+      { age: 12.0, dose: 12.171 },
+      { age: 13.0, dose: 12.265 },
+      { age: 14.0, dose: 12.271 },
+      { age: 15.0, dose: 12.189 }
+    ];
+    
+    // 获取说明书推荐剂量
+    function getManualDose(age) {
+      if (age >= 1 && age <= 3) return 5;
+      if (age >= 4 && age <= 7) return 10;
+      if (age >= 8 && age <= 11) return 15;
+      if (age >= 12 && age <= 15) return 20;
+      return 5; // 默认剂量
+    }
+
+    let isMonth = false;
+    let ageInput = '3.5';
+    let weight = '';
+    let aiGuide = '';
+    let selectedSymptoms = [];
+    let uploadedFiles = [];
+
+    // 症状标签管理
+    function toggleSymptomTag(element, symptom) {
+      element.classList.toggle('active');
+      const index = selectedSymptoms.indexOf(symptom);
+      if (index > -1) {
+        selectedSymptoms.splice(index, 1);
+      } else {
+        selectedSymptoms.push(symptom);
+      }
+    }
+
+    // 文件上传处理
+    function handleFileUpload(input) {
+      const files = Array.from(input.files);
+      uploadedFiles = files;
+      if (files.length > 0) {
+        const uploadArea = document.getElementById('upload-area');
+        uploadArea.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-3"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+          <p class="text-content text-slate-600 mb-2">已上传 ${files.length} 个文件</p>
+          <p class="text-sm text-slate-400">${files.map(f => f.name).join(', ')}</p>
+        `;
+      }
+    }
+
+    // 分析症状
+    async function analyzeSymptoms() {
+      const description = document.getElementById('symptom-description').value.trim();
+      
+      if (!description && selectedSymptoms.length === 0) {
+        alert('请至少输入症状描述或选择症状标签');
+        return;
+      }
+
+      // 显示加载状态
+      const diagnosisResult = document.getElementById('diagnosis-result');
+      diagnosisResult.classList.remove('hidden');
+      document.getElementById('diagnosis-conclusion').textContent = '分析中...';
+      document.getElementById('core-symptoms').textContent = '分析中...';
+      document.getElementById('match-score').textContent = '计算中...';
+      document.getElementById('symptom-correspondence').textContent = '分析中...';
+      document.getElementById('difference-analysis').textContent = '分析中...';
+
+      try {
+        // 数据标准化处理
+        const standardizedData = standardizeSymptomData(description, selectedSymptoms, uploadedFiles);
+        
+        // 调用DeepSeek API进行中医辩证分析
+        const diagnosis = await callDeepSeekAPI(createDiagnosisPrompt(standardizedData));
+        
+        // 验证分析结果
+        const validationResult = validateDiagnosis(diagnosis, description, selectedSymptoms);
+        
+        // 显示结果
+        displayDiagnosisResult(diagnosis, validationResult);
+      } catch (error) {
+        console.error('分析失败:', error);
+        document.getElementById('diagnosis-conclusion').textContent = '分析失败，请重试';
+        document.getElementById('core-symptoms').textContent = '分析失败';
+        document.getElementById('match-score').textContent = 'N/A';
+        document.getElementById('symptom-correspondence').textContent = '分析失败';
+        document.getElementById('difference-analysis').textContent = '分析失败';
+      }
+    }
+
+    // 数据标准化
+    function standardizeSymptomData(description, symptoms, files) {
+      return {
+        description: description,
+        symptoms: symptoms,
+        fileCount: files.length,
+        timestamp: new Date().toISOString()
+      };
+    }
+
+    // 创建诊断提示
+    function createDiagnosisPrompt(data) {
+      return `你是一位专业的中医儿科医师，请根据以下患者症状信息进行中医辩证分析：
+
+症状描述：${data.description || '无详细描述'}
+
+选择的症状标签：${data.symptoms.length > 0 ? data.symptoms.join('、') : '无'}
+
+请提供：
+1. 中医辩证结论（如：外感风热证）
+2. 核心症状分析
+3. 治法建议
+
+请以结构化格式输出，语言专业且易懂。`;
+    }
+
+    // 验证诊断结果
+    function validateDiagnosis(diagnosis, originalDescription, originalSymptoms) {
+      // 简单的验证逻辑，实际应用中可更复杂
+      const matchScore = calculateMatchScore(diagnosis, originalDescription, originalSymptoms);
+      const correspondence = analyzeSymptomCorrespondence(diagnosis, originalSymptoms);
+      const differences = analyzeDifferences(diagnosis, originalDescription, originalSymptoms);
+
+      return {
+        matchScore: matchScore,
+        correspondence: correspondence,
+        differences: differences
+      };
+    }
+
+    // 计算匹配度评分
+    function calculateMatchScore(diagnosis, description, symptoms) {
+      let score = 70; // 基础分数
+      
+      // 检查症状匹配
+      if (symptoms.length > 0) {
+        const mentionedSymptoms = symptoms.filter(symptom => 
+          diagnosis.toLowerCase().includes(symptom.toLowerCase())
+        );
+        score += (mentionedSymptoms.length / symptoms.length) * 20;
+      }
+      
+      // 检查描述匹配
+      if (description) {
+        const keywords = description.split(/[，。！？；；]/).filter(word => word.length > 1);
+        const matchedKeywords = keywords.filter(keyword => 
+          diagnosis.toLowerCase().includes(keyword.toLowerCase())
+        );
+        if (matchedKeywords.length > 0) {
+          score += (matchedKeywords.length / keywords.length) * 10;
+        }
+      }
+      
+      return Math.min(100, Math.round(score));
+    }
+
+    // 分析症状对应关系
+    function analyzeSymptomCorrespondence(diagnosis, symptoms) {
+      if (symptoms.length === 0) {
+        return '无选择的症状标签';
+      }
+      
+      const matched = [];
+      const unmatched = [];
+      
+      symptoms.forEach(symptom => {
+        if (diagnosis.toLowerCase().includes(symptom.toLowerCase())) {
+          matched.push(symptom);
+        } else {
+          unmatched.push(symptom);
+        }
+      });
+      
+      let result = '';
+      if (matched.length > 0) {
+        result += `匹配的症状：${matched.join('、')}\n`;
+      }
+      if (unmatched.length > 0) {
+        result += `未提及的症状：${unmatched.join('、')}`;
+      }
+      
+      return result || '无对应关系分析';
+    }
+
+    // 分析差异
+    function analyzeDifferences(diagnosis, description, symptoms) {
+      const diagnosisLower = diagnosis.toLowerCase();
+      const allSymptoms = symptoms.join('、') + ' ' + description;
+      const allSymptomsLower = allSymptoms.toLowerCase();
+      
+      // 简单的差异分析
+      if (diagnosisLower.includes('风热') && !allSymptomsLower.includes('发热')) {
+        return '诊断提到风热证，但未提及发热症状，建议进一步确认是否有发热表现。';
+      } else if (diagnosisLower.includes('风寒') && allSymptomsLower.includes('发热')) {
+        return '诊断提到风寒证，但存在发热症状，建议进一步确认寒热性质。';
+      } else {
+        return '未发现明显差异，诊断与症状基本一致。';
+      }
+    }
+
+    // 显示诊断结果
+    function displayDiagnosisResult(diagnosis, validation) {
+      document.getElementById('diagnosis-conclusion').textContent = extractConclusion(diagnosis);
+      document.getElementById('core-symptoms').textContent = extractCoreSymptoms(diagnosis);
+      
+      const scoreElement = document.getElementById('match-score');
+      scoreElement.textContent = validation.matchScore + '%';
+      
+      // 设置评分颜色
+      scoreElement.className = 'text-content font-bold validation-score ';
+      if (validation.matchScore >= 80) {
+        scoreElement.classList.add('score-high');
+      } else if (validation.matchScore >= 60) {
+        scoreElement.classList.add('score-medium');
+      } else {
+        scoreElement.classList.add('score-low');
+      }
+      
+      document.getElementById('symptom-correspondence').textContent = validation.correspondence;
+      document.getElementById('difference-analysis').textContent = validation.differences;
+    }
+
+    // 提取辩证结论
+    function extractConclusion(diagnosis) {
+      // 简单提取，实际应用中可使用更复杂的NLP方法
+      if (diagnosis.includes('外感风热')) return '外感风热证';
+      if (diagnosis.includes('风寒')) return '风寒表证';
+      if (diagnosis.includes('湿热')) return '湿热证';
+      if (diagnosis.includes('阴虚')) return '阴虚证';
+      return diagnosis.substring(0, 100) + '...';
+    }
+
+    // 提取核心症状
+    function extractCoreSymptoms(diagnosis) {
+      // 简单提取，实际应用中可使用更复杂的NLP方法
+      const coreSymptoms = [];
+      const symptomKeywords = ['发热', '咳嗽', '咽痛', '鼻塞', '流涕', '口渴', '头痛', '恶寒'];
+      
+      symptomKeywords.forEach(keyword => {
+        if (diagnosis.includes(keyword)) {
+          coreSymptoms.push(keyword);
+        }
+      });
+      
+      return coreSymptoms.length > 0 ? coreSymptoms.join('、') : '核心症状分析：' + diagnosis.substring(0, 150) + '...';
+    }
+
+    // 重置诊断
+    function resetDiagnosis() {
+      document.getElementById('symptom-description').value = '';
+      selectedSymptoms = [];
+      uploadedFiles = [];
+      
+      // 重置症状标签
+      document.querySelectorAll('.symptom-tag').forEach(tag => {
+        tag.classList.remove('active');
+      });
+      
+      // 重置上传区域
+      const uploadArea = document.getElementById('upload-area');
+      uploadArea.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <p class="text-content text-slate-600 mb-2">点击或拖拽文件到此处上传</p>
+        <p class="text-sm text-slate-400">支持图片、PDF等格式</p>
+        <input type="file" id="medical-records" class="hidden" accept="image/*,.pdf" multiple onchange="handleFileUpload(this)">
+      `;
+      
+      // 隐藏诊断结果
+      document.getElementById('diagnosis-result').classList.add('hidden');
+    }
+
+    // 插值计算
+    function interpolate(age) {
+      if (age <= 1.0)  return { ...doseData[0], age };
+      if (age >= 15.0) return { ...doseData[doseData.length - 1], age };
+      for (let i = 0; i < regressionDoseData.length - 1; i++) {
+        if (age >= regressionDoseData[i].age && age <= regressionDoseData[i + 1].age) {
+          const p1 = regressionDoseData[i];
+          const p2 = regressionDoseData[i + 1];
+          const ratio = (age - p1.age) / (p2.age - p1.age);
+          const regressionDose = p1.dose + ratio * (p2.dose - p1.dose);
+          
+          // 查找对应的安全范围
+          for (let j = 0; j < doseData.length - 1; j++) {
+            if (age >= doseData[j].age && age <= doseData[j + 1].age) {
+              const d1 = doseData[j];
+              const d2 = doseData[j + 1];
+              const doseRatio = (age - d1.age) / (d2.age - d1.age);
+              return {
+                age,
+                dose: regressionDose,
+                min:  d1.min  + doseRatio * (d2.min  - d1.min),
+                max:  d1.max  + doseRatio * (d2.max  - d1.max)
+              };
+            }
+          }
+        }
+      }
+      return { ...doseData[0], age };
+    }
+
+    function getParsedAge() {
+      let val = parseFloat(ageInput);
+      if (isNaN(val)) val = 3.5;
+      if (isMonth) val /= 12;
+      return Math.max(1.0, Math.min(15.0, val));
+    }
+
+    function getResult() {
+      const age = getParsedAge();
+      const raw = interpolate(age);
+      const min  = Number(raw.min.toFixed(1));
+      const rawMax = Number(raw.max.toFixed(1));
+      const dose = Number(raw.dose.toFixed(3)); // 保留三位小数以匹配回归方程计算结果
+      return {
+        age,
+        dose,
+        min,
+        max: rawMax
+      };
+    }
+
+    function updateUI() {
+      const result = getResult();
+      const doseCard = document.getElementById('dose-card');
+      const hasAge = ageInput && parseFloat(ageInput) > 0;
+      const w = weight ? parseFloat(weight) : null;
+      const hasWeight = w && !isNaN(w) && w > 0;
+
+      if (hasAge && hasWeight) {
+        doseCard.classList.remove('hidden');
+        document.getElementById('dose-value').textContent = result.dose;
+        document.getElementById('summary-age').textContent = result.age.toFixed(1) + ' 岁';
+        document.getElementById('summary-weight').textContent = w + ' kg';
+        document.getElementById('print-age').textContent = result.age.toFixed(1) + ' 岁';
+        document.getElementById('print-weight').textContent = w + ' kg';
+        document.getElementById('print-dose').textContent = result.dose + ' ml';
+        document.getElementById('print-time').textContent = new Date().toLocaleString();
+      } else {
+        doseCard.classList.add('hidden');
+      }
+
+      updateSlider(result.age);
+    }
+
+    function setAgeUnit(month) {
+      isMonth = month;
+      document.getElementById('btn-year').className  = !month ? 'px-4 py-1.5 text-sm rounded-md bg-white text-blue-600 shadow-sm font-semibold' : 'px-4 py-1.5 text-sm rounded-md text-slate-400 hover:text-slate-600 font-medium';
+      document.getElementById('btn-month').className = month  ? 'px-4 py-1.5 text-sm rounded-md bg-white text-blue-600 shadow-sm font-semibold' : 'px-4 py-1.5 text-sm rounded-md text-slate-400 hover:text-slate-600 font-medium';
+      document.getElementById('age-unit-label').textContent = month ? '个月' : '岁';
+      const sliderContainer = document.getElementById('slider-container');
+      if (month) {
+        sliderContainer.classList.add('hidden');
+        const input = document.getElementById('age-input');
+        input.step = '1'; input.min = '12'; input.max = '180';
+      } else {
+        sliderContainer.classList.remove('hidden');
+        const input = document.getElementById('age-input');
+        input.step = '0.1'; input.min = '1.0'; input.max = '15.0';
+      }
+      aiGuide = '';
+      showAiState('initial');
+      updateUI();
+    }
+
+    function updateAge(val) {
+      ageInput = val;
+      aiGuide = '';
+      showAiState('initial');
+      updateUI();
+    }
+
+    function updateWeight(val) {
+      weight = val;
+      aiGuide = '';
+      showAiState('initial');
+      updateUI();
+    }
+
+    function updateSlider(age) {
+      const pct = ((age - 1.0) / 14.0) * 100;
+      document.getElementById('slider-range').style.width = pct + '%';
+      document.getElementById('slider-thumb').style.left = pct + '%';
+    }
+
+    (function() {
+      const track = document.getElementById('slider-track');
+      const thumb = document.getElementById('slider-thumb');
+      let dragging = false;
+
+      function updateFromEvent(e) {
+        const rect = track.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        let pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        ageInput = (1.0 + pct * 14.0).toFixed(1);
+        document.getElementById('age-input').value = ageInput;
+        aiGuide = '';
+        showAiState('initial');
+        updateUI();
+      }
+
+      thumb.addEventListener('mousedown',  e => { dragging = true; e.preventDefault(); });
+      thumb.addEventListener('touchstart',  e => { dragging = true; });
+      document.addEventListener('mousemove', e => { if (dragging) updateFromEvent(e); });
+      document.addEventListener('touchmove', e => { if (dragging) updateFromEvent(e); });
+      document.addEventListener('mouseup',  () => { dragging = false; });
+      document.addEventListener('touchend', () => { dragging = false; });
+      track.addEventListener('click', updateFromEvent);
+    })();
+
+    function showAiState(state) {
+      const views = ['initial', 'loading', 'result'];
+      views.forEach(s => {
+        const el = document.getElementById('ai-' + s);
+        el.classList.toggle('hidden', s !== state);
+        el.classList.toggle('flex',   s === state);
+        el.classList.toggle('flex-col', s === state);
+      });
+    }
+
+    async function callDeepSeekAPI(prompt) {
+      const res = await fetch(DEEPSEEK_BASE_URL + '/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + DEEPSEEK_API_KEY,
+        },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [
+            { role: 'system', content: 'You are a helpful assistant.' },
+            { role: 'user',   content: prompt }
+          ],
+          stream: false,
+        }),
+      });
+      if (!res.ok) throw new Error('API request failed with status ' + res.status);
+      const data = await res.json();
+      return data.choices[0]?.message?.content || '';
+    }
+
+    function simpleMarkdown(text) {
+      return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    }
+
+    async function generateGuide() {
+      showAiState('loading');
+      const result = getResult();
+      const w = weight ? parseFloat(weight) : null;
+      const weightNote = w ? '，体重 ' + w + ' kg' : '';
+
+      try {
+        const prompt = '你是一位专业的儿科临床药师，特别擅长婴幼儿用药指导。请为一名 ' + result.age.toFixed(1) + ' 岁' + weightNote + ' 的患儿，生成一份关于服用【儿童清咽解热口服液】的个性化用药指导单，特别针对婴幼儿特点优化。\n当前计算出的推荐剂量为每次 ' + result.dose + ' ml，每日3次。安全调整区间为 ' + result.min + ' - ' + result.max + ' ml。\n请包含：\n1. 用药方法与剂量确认（特别说明婴幼儿喂药技巧、剂量测量方法）；\n2. 服药注意事项（婴幼儿饮食禁忌、可能的不良反应观察要点、存储注意事项）；\n3. 婴幼儿特别提示（喂药时间安排、与辅食/奶粉的配合、不适症状观察）；\n4. 给家长的温馨提示。\n语言要求亲切、易懂、实用，特别考虑婴幼儿家长的阅读需求。字数控制在350字以内。';
+
+        const responseText = await callDeepSeekAPI(prompt);
+        aiGuide = responseText || '生成失败，请重试。';
+        document.getElementById('ai-content').innerHTML = simpleMarkdown(aiGuide);
+        document.getElementById('print-guide-content').innerHTML = simpleMarkdown(aiGuide);
+        document.getElementById('print-guide').classList.remove('hidden');
+        showAiState('result');
+      } catch (err) {
+        console.error(err);
+        aiGuide = '生成时发生错误，请检查网络或 API Key。';
+        document.getElementById('ai-content').innerHTML = simpleMarkdown(aiGuide);
+        showAiState('result');
+      }
+    }
+
+    updateSlider(3.5);
+    updateUI();
+  </script>
+</body>
+</html>

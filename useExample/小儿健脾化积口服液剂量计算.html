@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>小儿健脾化积口服液剂量计算</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // 模拟React和相关库
+      const { createRoot } = ReactDOM;
+      
+      // 药品信息
+      const medicationInfo = {
+        name: "小儿健脾化积口服液",
+        description: "用于小儿脾胃虚弱所致的厌食、大便溏泄等",
+        color: "from-cyan-400 to-blue-500",
+        icon: "fa-leaf",
+        suitable: "适用于脾胃虚弱所致的厌食、大便溏泄、形体消瘦等",
+        caution: "实证、热证者慎用"
+      };
+
+      // 症状数据
+      const symptoms = [
+        {
+          id: "s1",
+          label: "厌食",
+          type: "deficiency"
+        },
+        {
+          id: "s2",
+          label: "大便溏泄",
+          type: "deficiency"
+        },
+        {
+          id: "s3",
+          label: "形体消瘦",
+          type: "deficiency"
+        },
+        {
+          id: "s4",
+          label: "面色萎黄",
+          type: "deficiency"
+        },
+        {
+          id: "s5",
+          label: "神疲乏力",
+          type: "deficiency"
+        },
+        {
+          id: "s6",
+          label: "脘腹胀满",
+          type: "stagnation"
+        },
+        {
+          id: "s7",
+          label: "口臭",
+          type: "heat"
+        },
+        {
+          id: "s8",
+          label: "便秘",
+          type: "heat"
+        }
+      ];
+
+      // 剂量计算函数
+      function calculateDose(age, weight, frequency, hasCombinedMedication) {
+        // 根据年龄和体重计算剂量
+        let baseDose;
+        if (age < 1) {
+          baseDose = 5;
+        } else if (age < 3) {
+          baseDose = 10;
+        } else if (age < 7) {
+          baseDose = 15;
+        } else if (age < 12) {
+          baseDose = 20;
+        } else {
+          baseDose = 25;
+        }
+        
+        // 根据体重调整
+        if (weight < 10) {
+          baseDose *= 0.8;
+        } else if (weight > 40) {
+          baseDose *= 1.2;
+        }
+        
+        // 联合用药调整
+        if (hasCombinedMedication) {
+          baseDose *= 0.9;
+        }
+        
+        return Math.round(baseDose * 10) / 10;
+      }
+
+      // 手动剂量计算
+      function calculateManualDose(age) {
+        if (age < 1) {
+          return "5 mL";
+        } else if (age < 3) {
+          return "10 mL";
+        } else if (age < 7) {
+          return "15 mL";
+        } else if (age < 12) {
+          return "20 mL";
+        } else {
+          return "25 mL";
+        }
+      }
+
+      // 主组件
+      function App() {
+        const [step, setStep] = React.useState(1);
+        const [selectedSymptoms, setSelectedSymptoms] = React.useState([]);
+        const [age, setAge] = React.useState(0);
+        const [weight, setWeight] = React.useState(0);
+        const [frequency, setFrequency] = React.useState(3);
+        const [hasCombinedMedication, setHasCombinedMedication] = React.useState(false);
+        const [doseResult, setDoseResult] = React.useState(null);
+        const [guidance, setGuidance] = React.useState(null);
+        const [assessment, setAssessment] = React.useState(null);
+        const [isLoading, setIsLoading] = React.useState(false);
+        const [辨证Result, set辨证Result] = React.useState(null);
+
+        // 切换步骤
+        const nextStep = () => setStep(step + 1);
+        const prevStep = () => setStep(step - 1);
+
+        // 切换症状选择
+        const toggleSymptom = (symptomId) => {
+          setSelectedSymptoms(prev => 
+            prev.includes(symptomId) 
+              ? prev.filter(id => id !== symptomId) 
+              : [...prev, symptomId]
+          );
+        };
+
+        // 计算剂量
+        const calculate = async () => {
+          // 验证输入
+          if (age < 0 || age > 18) {
+            if (!window.confirm(`您输入的年龄是 ${age} 岁，似乎不太符合儿童年龄范围。
+
+您确定输入正确吗？`)) {
+              return;
+            }
+          }
+          
+          if (weight <= 0 || weight > 100) {
+            if (!window.confirm(`您输入的体重是 ${weight} kg，似乎不太符合常规儿童体重范围。
+
+您确定输入正确吗？`)) {
+              return;
+            }
+          }
+
+          // 验证年龄和体重比例
+          const minWeight = age * 2 + 5;
+          const maxWeight = age * 4 + 15;
+          if (age > 0 && (weight < minWeight * 0.5 || weight > maxWeight * 2)) {
+            if (!window.confirm(`您输入的年龄（${age}岁）和体重（${weight}kg）比例似乎不太常见。
+
+请确认数据是否输入正确？`)) {
+              return;
+            }
+          }
+
+          // 计算剂量
+          const dose = calculateDose(age, weight, frequency, hasCombinedMedication);
+          const manualDose = calculateManualDose(age);
+
+          setDoseResult({
+            dose,
+            minRange: Math.round(dose * 0.9 * 10) / 10,
+            maxRange: Math.round(dose * 1.1 * 10) / 10,
+            manualDose,
+            frequency,
+            hasCombinedMedication
+          });
+
+          setIsLoading(true);
+          setGuidance(null);
+
+          try {
+            // 生成用药指导单
+            const prompt = `作为一名专业且亲切的儿科药师，患儿年龄【${age}】岁，体重【${weight}】kg。
+计算得出【${medicationInfo.name}】的单次推荐剂量为【${dose}】mL。
+请生成一份简洁的【用药指导单】给家长。
+应包含以下关键部分，内容简洁明了：
+1. 核心剂量（强调单次剂量 ${dose} mL，每日${frequency}次）
+2. 喂药方法（简要说明如何准确量取药液）
+3. 服药禁忌（简要列出需要注意的禁忌）
+4. 注意事项（简要说明需要注意的事项）
+语气亲切，排版清晰，使用Markdown格式，适当使用emoji。`;
+
+            const response = await fetch("https://api.deepseek.com/chat/completions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer sk-5f04679a43fb4602bbb32e1f54eaf231"
+              },
+              body: JSON.stringify({
+                model: "deepseek-chat",
+                messages: [{ role: "user", content: prompt }],
+                max_tokens: 1024,
+                temperature: 0.7
+              })
+            });
+
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setGuidance(data.choices[0].message.content || "生成指导单失败，请重试。");
+          } catch (error) {
+            console.error(error);
+            setGuidance("生成指导单时出现错误，请检查网络或稍后重试。");
+          } finally {
+            setIsLoading(false);
+          }
+        };
+
+        // 辨证分析
+        const analyzeSymptoms = async () => {
+          if (selectedSymptoms.length === 0) return;
+
+          setIsLoading(true);
+          setAssessment(null);
+          set辨证Result(null);
+
+          // 分析症状类型
+          let deficiencyCount = 0;
+          let heatCount = 0;
+          let stagnationCount = 0;
+
+          symptoms.forEach(symptom => {
+            if (selectedSymptoms.includes(symptom.id)) {
+              switch (symptom.type) {
+                case "deficiency":
+                  deficiencyCount++;
+                  break;
+                case "heat":
+                  heatCount++;
+                  break;
+                case "stagnation":
+                  stagnationCount++;
+                  break;
+              }
+            }
+          });
+
+          // 确定辨证结果
+          let result;
+          if (heatCount > 0) {
+            result = "unsuitable_heat";
+          } else if (deficiencyCount > 0) {
+            result = "suitable";
+          } else {
+            result = "mixed";
+          }
+
+          set辨证Result(result);
+
+          try {
+            // 生成辨证评估报告
+            const selectedSymptomLabels = symptoms
+              .filter(symptom => selectedSymptoms.includes(symptom.id))
+              .map(symptom => symptom.label)
+              .join("、");
+
+            const prompt = `作为一名专业且亲切的儿科中医助手，请根据患儿的以下症状：【${selectedSymptomLabels}】，出具一份简洁的【中医辨证评估报告】。
+重点评估是否适合服用【${medicationInfo.name}】（该药适用于脾胃虚弱所致的厌食、大便溏泄等，实证、热证者慎用）。
+报告应包含以下关键部分，内容简洁明了：
+1. 辨证结论（如：脾胃虚弱/实证等）
+2. 用药建议（明确是否建议服用该药，简要说明原因）
+3. 核心护理（2-3条最关键的护理建议）
+4. 注意事项（简要说明需要注意的事项）
+语气温和，排版清晰，使用Markdown格式，适当使用emoji。`;
+
+            const response = await fetch("https://api.deepseek.com/chat/completions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer sk-5f04679a43fb4602bbb32e1f54eaf231"
+              },
+              body: JSON.stringify({
+                model: "deepseek-chat",
+                messages: [{ role: "user", content: prompt }],
+                max_tokens: 1024,
+                temperature: 0.7
+              })
+            });
+
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setAssessment(data.choices[0].message.content || "生成报告失败，请重试。");
+          } catch (error) {
+            console.error(error);
+            setAssessment("生成报告时出现错误，请检查网络或稍后重试。");
+          } finally {
+            setIsLoading(false);
+          }
+        };
+
+        return React.createElement('div', {
+          className: 'min-h-screen bg-cyan-50 flex flex-col items-center py-8 px-4 font-sans text-slate-800'
+        }, [
+          React.createElement('div', {
+            key: 'header',
+            className: 'w-full max-w-5xl mb-8 text-center shrink-0'
+          }, [
+            React.createElement('h1', {
+              key: 'title',
+              className: 'text-3xl md:text-4xl font-bold text-cyan-800 tracking-wide flex items-center justify-center gap-3'
+            }, [
+              React.createElement('i', {
+                key: 'icon',
+                className: `fa ${medicationInfo.icon} text-cyan-600`
+              }),
+              ` ${medicationInfo.name}小助手 `,
+              React.createElement('i', {
+                key: 'leaf',
+                className: 'fa fa-leaf text-cyan-600'
+              })
+            ]),
+            React.createElement('p', {
+              key: 'subtitle',
+              className: 'text-cyan-600 mt-3 font-medium'
+            }, '智能中医辨证与精准剂量计算')
+          ]),
+
+          React.createElement('div', {
+            key: 'content',
+            className: 'w-full max-w-2xl space-y-8 transition-all duration-700 ease-in-out'
+          }, [
+            step === 1 && React.createElement('div', {
+              key: 'step1',
+              className: 'grid grid-cols-1 gap-6 items-start'
+            }, [
+              React.createElement('div', {
+                key: 'symptom-card',
+                className: 'bg-white rounded-[2rem] shadow-xl overflow-hidden border-4 border-white flex flex-col bg-blue-50/30 animate-in fade-in zoom-in-95 duration-500'
+              }, [
+                React.createElement('div', {
+                  key: 'symptom-header',
+                  className: 'bg-blue-500 p-6 text-white text-center shrink-0'
+                }, [
+                  React.createElement('div', {
+                    key: 'symptom-icon',
+                    className: 'flex justify-center mb-3'
+                  }, React.createElement('i', {
+                    className: 'fa fa-stethoscope text-3xl text-blue-100 drop-shadow-sm'
+                  })),
+                  React.createElement('h2', {
+                    key: 'symptom-title',
+                    className: 'text-2xl font-bold tracking-wide'
+                  }, '第一步：中医辨证 🩺'),
+                  React.createElement('p', {
+                    key: 'symptom-desc',
+                    className: 'text-blue-100 text-sm mt-1'
+                  }, '症状评估与用药指导')
+                ]),
+                React.createElement('div', {
+                  key: 'symptom-content',
+                  className: 'p-6'
+                }, React.createElement('div', {
+                  key: 'symptom-list',
+                  className: 'space-y-6'
+                }, [
+                  React.createElement('div', {
+                    key: 'symptom-info',
+                    className: 'bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-start gap-3 shadow-sm'
+                  }, [
+                    React.createElement('i', {
+                      key: 'info-icon',
+                      className: 'fa fa-info-circle text-blue-600 shrink-0 mt-0.5'
+                    }),
+                    React.createElement('p', {
+                      key: 'info-text',
+                      className: 'text-sm text-slate-700'
+                    }, `请选择患儿的症状，系统将评估是否适合使用${medicationInfo.name}。`) 
+                  ]),
+                  React.createElement('div', {
+                    key: 'symptom-groups',
+                    className: 'space-y-4'
+                  }, symptoms.map(symptom => React.createElement('div', {
+                    key: symptom.id,
+                    className: `flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all duration-200 ${selectedSymptoms.includes(symptom.id) ? 'bg-blue-100 border border-blue-300' : 'bg-white border border-gray-200 hover:bg-gray-50'}`
+                  }, [
+                    React.createElement('input', {
+                      key: `checkbox-${symptom.id}`,
+                      type: 'checkbox',
+                      checked: selectedSymptoms.includes(symptom.id),
+                      onChange: () => toggleSymptom(symptom.id),
+                      className: 'w-5 h-5 text-blue-500 rounded border-gray-300 focus:ring-blue-500'
+                    }),
+                    React.createElement('span', {
+                      key: `label-${symptom.id}`,
+                      className: 'text-slate-700'
+                    }, symptom.label)
+                  ])))
+                ])
+                ),
+                React.createElement('div', {
+                  key: 'symptom-footer',
+                  className: 'p-6 pt-0 flex justify-end'
+                }, [
+                  React.createElement('button', {
+                    key: 'analyze-btn',
+                    onClick: analyzeSymptoms,
+                    disabled: selectedSymptoms.length === 0 || isLoading,
+                    className: `px-6 py-3 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 ${selectedSymptoms.length === 0 ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : isLoading ? 'bg-blue-500 text-white cursor-not-allowed' : 'bg-blue-500 text-white hover:bg-blue-600'}`
+                  }, [
+                    isLoading ? React.createElement('i', {
+                      key: 'loading',
+                      className: 'fa fa-spinner fa-spin'
+                    }) : React.createElement('i', {
+                      key: 'analyze-icon',
+                      className: 'fa fa-stethoscope'
+                    }),
+                    isLoading ? '分析中...' : '辨证分析'
+                  ]),
+                  React.createElement('button', {
+                    key: 'next-btn',
+                    onClick: nextStep,
+                    className: 'ml-3 px-6 py-3 bg-cyan-600 text-white rounded-xl font-medium transition-all duration-200 hover:bg-cyan-700 flex items-center gap-2'
+                  }, [
+                    React.createElement('span', {
+                      key: 'next-text'
+                    }, '下一步'),
+                    React.createElement('i', {
+                      key: 'next-icon',
+                      className: 'fa fa-arrow-right'
+                    })
+                  ])
+                ])
+              ]),
+              assessment && React.createElement('div', {
+                key: 'assessment-result',
+                className: 'bg-white rounded-2xl shadow-lg p-6 border border-gray-100 animate-in fade-in slide-in-from-bottom duration-500'
+              }, [
+                React.createElement('h3', {
+                  key: 'assessment-title',
+                  className: 'text-xl font-bold text-blue-700 mb-4 flex items-center gap-2'
+                }, [
+                  React.createElement('i', {
+                    key: 'assessment-icon',
+                    className: 'fa fa-file-text-o'
+                  }),
+                  '中医辨证评估报告'
+                ]),
+                React.createElement('div', {
+                  key: 'assessment-content',
+                  className: 'text-slate-700 whitespace-pre-line'
+                }, assessment)
+              ])
+            ]),
+
+            step === 2 && React.createElement('div', {
+              key: 'step2',
+              className: 'grid grid-cols-1 gap-6 items-start'
+            }, [
+              React.createElement('div', {
+                key: 'dose-card',
+                className: 'bg-white rounded-[2rem] shadow-xl overflow-hidden border-4 border-white flex flex-col bg-cyan-50/30 animate-in fade-in zoom-in-95 duration-500'
+              }, [
+                React.createElement('div', {
+                  key: 'dose-header',
+                  className: 'bg-cyan-500 p-6 text-white text-center shrink-0'
+                }, [
+                  React.createElement('div', {
+                    key: 'dose-icon',
+                    className: 'flex justify-center mb-3'
+                  }, React.createElement('i', {
+                    className: 'fa fa-calculator text-3xl text-cyan-100 drop-shadow-sm'
+                  })),
+                  React.createElement('h2', {
+                    key: 'dose-title',
+                    className: 'text-2xl font-bold tracking-wide'
+                  }, '第二步：剂量计算 💊'),
+                  React.createElement('p', {
+                    key: 'dose-desc',
+                    className: 'text-cyan-100 text-sm mt-1'
+                  }, '根据年龄和体重计算精准剂量')
+                ]),
+                React.createElement('div', {
+                  key: 'dose-content',
+                  className: 'p-6'
+                }, React.createElement('div', {
+                  key: 'dose-form',
+                  className: 'space-y-6'
+                }, [
+                  React.createElement('div', {
+                    key: 'age-input',
+                    className: 'space-y-2'
+                  }, [
+                    React.createElement('label', {
+                      key: 'age-label',
+                      htmlFor: 'age',
+                      className: 'block text-sm font-medium text-slate-700'
+                    }, '年龄（岁）'),
+                    React.createElement('input', {
+                      key: 'age-input-field',
+                      type: 'number',
+                      id: 'age',
+                      min: '0',
+                      max: '18',
+                      step: '0.1',
+                      value: age,
+                      onChange: (e) => setAge(parseFloat(e.target.value) || 0),
+                      className: 'w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all duration-200'
+                    })
+                  ]),
+                  React.createElement('div', {
+                    key: 'weight-input',
+                    className: 'space-y-2'
+                  }, [
+                    React.createElement('label', {
+                      key: 'weight-label',
+                      htmlFor: 'weight',
+                      className: 'block text-sm font-medium text-slate-700'
+                    }, '体重（kg）'),
+                    React.createElement('input', {
+                      key: 'weight-input-field',
+                      type: 'number',
+                      id: 'weight',
+                      min: '0',
+                      max: '100',
+                      step: '0.1',
+                      value: weight,
+                      onChange: (e) => setWeight(parseFloat(e.target.value) || 0),
+                      className: 'w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all duration-200'
+                    })
+                  ]),
+                  React.createElement('div', {
+                    key: 'frequency-input',
+                    className: 'space-y-2'
+                  }, [
+                    React.createElement('label', {
+                      key: 'frequency-label',
+                      className: 'block text-sm font-medium text-slate-700'
+                    }, '每日服药次数'),
+                    React.createElement('div', {
+                      key: 'frequency-buttons',
+                      className: 'flex gap-2'
+                    }, [
+                      React.createElement('button', {
+                        key: 'freq-2',
+                        onClick: () => setFrequency(2),
+                        className: `flex-1 py-2 rounded-lg font-medium transition-all duration-200 ${frequency === 2 ? 'bg-cyan-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`
+                      }, '2次'),
+                      React.createElement('button', {
+                        key: 'freq-3',
+                        onClick: () => setFrequency(3),
+                        className: `flex-1 py-2 rounded-lg font-medium transition-all duration-200 ${frequency === 3 ? 'bg-cyan-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`
+                      }, '3次'),
+                      React.createElement('button', {
+                        key: 'freq-4',
+                        onClick: () => setFrequency(4),
+                        className: `flex-1 py-2 rounded-lg font-medium transition-all duration-200 ${frequency === 4 ? 'bg-cyan-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`
+                      }, '4次')
+                    ])
+                  ]),
+                  React.createElement('div', {
+                    key: 'medication-input',
+                    className: 'flex items-center gap-3'
+                  }, [
+                    React.createElement('input', {
+                      key: 'medication-checkbox',
+                      type: 'checkbox',
+                      id: 'combined-medication',
+                      checked: hasCombinedMedication,
+                      onChange: (e) => setHasCombinedMedication(e.target.checked),
+                      className: 'w-5 h-5 text-cyan-500 rounded border-gray-300 focus:ring-cyan-500'
+                    }),
+                    React.createElement('label', {
+                      key: 'medication-label',
+                      htmlFor: 'combined-medication',
+                      className: 'text-sm text-slate-700 cursor-pointer'
+                    }, '同时服用其他药物')
+                  ])
+                ])
+                ),
+                React.createElement('div', {
+                  key: 'dose-footer',
+                  className: 'p-6 pt-0 flex justify-between'
+                }, [
+                  React.createElement('button', {
+                    key: 'prev-btn',
+                    onClick: prevStep,
+                    className: 'px-6 py-3 bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200 hover:bg-gray-300 flex items-center gap-2'
+                  }, [
+                    React.createElement('i', {
+                      key: 'prev-icon',
+                      className: 'fa fa-arrow-left'
+                    }),
+                    React.createElement('span', {
+                      key: 'prev-text'
+                    }, '上一步')
+                  ]),
+                  React.createElement('button', {
+                    key: 'calculate-btn',
+                    onClick: calculate,
+                    disabled: (age <= 0 || weight <= 0) || isLoading,
+                    className: `px-6 py-3 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 ${(age <= 0 || weight <= 0) ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : isLoading ? 'bg-cyan-600 text-white cursor-not-allowed' : 'bg-cyan-600 text-white hover:bg-cyan-700'}`
+                  }, [
+                    isLoading ? React.createElement('i', {
+                      key: 'loading',
+                      className: 'fa fa-spinner fa-spin'
+                    }) : React.createElement('i', {
+                      key: 'calculate-icon',
+                      className: 'fa fa-calculator'
+                    }),
+                    isLoading ? '计算中...' : '计算剂量'
+                  ])
+                ])
+              ]),
+              doseResult && React.createElement('div', {
+                key: 'dose-result',
+                className: 'bg-white rounded-2xl shadow-lg p-6 border border-gray-100 animate-in fade-in slide-in-from-bottom duration-500'
+              }, [
+                React.createElement('h3', {
+                  key: 'result-title',
+                  className: 'text-xl font-bold text-cyan-700 mb-4 flex items-center gap-2'
+                }, [
+                  React.createElement('i', {
+                    key: 'result-icon',
+                    className: 'fa fa-check-circle'
+                  }),
+                  '剂量计算结果'
+                ]),
+                React.createElement('div', {
+                  key: 'result-content',
+                  className: 'space-y-4'
+                }, [
+                  React.createElement('div', {
+                    key: 'result-dose',
+                    className: 'flex justify-between items-center p-3 bg-cyan-50 rounded-xl'
+                  }, [
+                    React.createElement('span', {
+                      key: 'result-dose-label',
+                      className: 'text-slate-700'
+                    }, '单次推荐剂量：'),
+                    React.createElement('span', {
+                      key: 'result-dose-value',
+                      className: 'text-lg font-bold text-cyan-700'
+                    }, `${doseResult.dose} mL`)
+                  ]),
+                  React.createElement('div', {
+                    key: 'result-range',
+                    className: 'flex justify-between items-center p-3 bg-gray-50 rounded-xl'
+                  }, [
+                    React.createElement('span', {
+                      key: 'result-range-label',
+                      className: 'text-slate-700'
+                    }, '剂量范围：'),
+                    React.createElement('span', {
+                      key: 'result-range-value',
+                      className: 'text-slate-700'
+                    }, `${doseResult.minRange} - ${doseResult.maxRange} mL`)
+                  ]),
+                  React.createElement('div', {
+                    key: 'result-frequency',
+                    className: 'flex justify-between items-center p-3 bg-gray-50 rounded-xl'
+                  }, [
+                    React.createElement('span', {
+                      key: 'result-frequency-label',
+                      className: 'text-slate-700'
+                    }, '每日服药次数：'),
+                    React.createElement('span', {
+                      key: 'result-frequency-value',
+                      className: 'text-slate-700'
+                    }, `${doseResult.frequency} 次`)
+                  ]),
+                  React.createElement('div', {
+                    key: 'result-manual',
+                    className: 'flex justify-between items-center p-3 bg-gray-50 rounded-xl'
+                  }, [
+                    React.createElement('span', {
+                      key: 'result-manual-label',
+                      className: 'text-slate-700'
+                    }, '参考剂量：'),
+                    React.createElement('span', {
+                      key: 'result-manual-value',
+                      className: 'text-slate-700'
+                    }, doseResult.manualDose)
+                  ])
+                ])
+              ]),
+              guidance && React.createElement('div', {
+                key: 'guidance-result',
+                className: 'bg-white rounded-2xl shadow-lg p-6 border border-gray-100 animate-in fade-in slide-in-from-bottom duration-500'
+              }, [
+                React.createElement('h3', {
+                  key: 'guidance-title',
+                  className: 'text-xl font-bold text-cyan-700 mb-4 flex items-center gap-2'
+                }, [
+                  React.createElement('i', {
+                    key: 'guidance-icon',
+                    className: 'fa fa-file-text-o'
+                  }),
+                  '用药指导单'
+                ]),
+                React.createElement('div', {
+                  key: 'guidance-content',
+                  className: 'text-slate-700 whitespace-pre-line'
+                }, guidance)
+              ])
+            ])
+          ])
+        ]);
+      }
+
+      // 渲染应用
+      createRoot(document.getElementById('root')).render(React.createElement(App));
+    </script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  </body>
+</html>
