@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalculationMethod, UserInput, CalculationResult } from './types';
 import { calculateByWeight, calculateByBSA, calculateByAdultDose, calculateByAge } from './utils/calculations';
 import { generateMedicationGuide } from './services/geminiService';
@@ -8,7 +8,84 @@ import { Icons } from './components/Icons';
 import { AiAdvisor } from './components/AiAdvisor';
 import { MedicationGuide } from './components/MedicationGuide';
 import giveHelperHtml from './giveHelper/index.html?raw';
-import tcmMedicineInfoHtml from './useExample/儿童中成药药品信息.html?raw';
+import tcmMedicineInfoHtml from "./useExample/tcm_medicine_info.html?raw";
+import qingyanJiereOralLiquidDoseHtml from './useExample/qingyan_jiere_oral_liquid_dose.html?raw';
+import feireKechuanOralLiquidDoseHtml from './useExample/feire_kechuan_oral_liquid_dose.html?raw';
+import chiqiaoQingreGranulesDoseHtml from './useExample/chiqiao_qingre_granules_dose.html?raw';
+import xiaojiZhikeOralLiquidDoseHtml from './useExample/xiaoji_zhike_oral_liquid_dose.html?raw';
+import xiaoerGanmaoGranulesDoseHtml from './useExample/xiaoer_ganmao_granules_dose.html?raw';
+import jianpiHuajiOralLiquidDoseHtml from './useExample/jianpi_huaji_oral_liquid_dose.html?raw';
+import guangpuZhixieOralLiquidDoseHtml from './useExample/guangpu_zhixie_oral_liquid_dose.html?raw';
+import lingzhuPowderDoseHtml from './useExample/lingzhu_powder_dose.html?raw';
+
+const injectTcmSwipeBridge = (html: string) => {
+  if (html.includes('__LD_TCM_SWIPE_BRIDGE__')) return html;
+
+  const script = `<script>
+(()=> {
+  const MARK = '__LD_TCM_SWIPE_BRIDGE__';
+  window[MARK] = true;
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  const getThreshold = () => Math.max(60, Math.floor(window.innerWidth * 0.18));
+  
+  // Touch events
+  window.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    tracking = true;
+  }, { passive: true });
+  window.addEventListener('touchend', (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    const threshold = getThreshold();
+    if (Math.abs(dx) <= threshold) return;
+    if (Math.abs(dx) <= Math.abs(dy)) return;
+    window.parent?.postMessage({ __LD_TCM__: 'swipe', dir: dx < 0 ? 'left' : 'right' }, '*');
+  }, { passive: true });
+
+  // Mouse events for PC compatibility
+  let isMouseDown = false;
+  window.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || (e.target && e.target.closest('input, textarea, select, button, a'))) return;
+    startX = e.clientX;
+    startY = e.clientY;
+    isMouseDown = true;
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (!isMouseDown) return;
+    isMouseDown = false;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const threshold = getThreshold();
+    if (Math.abs(dx) <= threshold) return;
+    if (Math.abs(dx) <= Math.abs(dy)) return;
+    window.parent?.postMessage({ __LD_TCM__: 'swipe', dir: dx < 0 ? 'left' : 'right' }, '*');
+  });
+})();
+</script>`;
+
+  if (html.includes('</body>')) return html.replace('</body>', `${script}</body>`);
+  return `${html}\n${script}`;
+};
+
+const tcmDetailPages: Record<string, string> = {
+  'qingyan_jiere_oral_liquid_dose.html': qingyanJiereOralLiquidDoseHtml,
+  'feire_kechuan_oral_liquid_dose.html': feireKechuanOralLiquidDoseHtml,
+  'chiqiao_qingre_granules_dose.html': chiqiaoQingreGranulesDoseHtml,
+  'xiaoji_zhike_oral_liquid_dose.html': xiaojiZhikeOralLiquidDoseHtml,
+  'xiaoer_ganmao_granules_dose.html': xiaoerGanmaoGranulesDoseHtml,
+  'jianpi_huaji_oral_liquid_dose.html': jianpiHuajiOralLiquidDoseHtml,
+  'guangpu_zhixie_oral_liquid_dose.html': guangpuZhixieOralLiquidDoseHtml,
+  'lingzhu_powder_dose.html': lingzhuPowderDoseHtml,
+};
 
 const App: React.FC = () => {
   const [method, setMethod] = useState<CalculationMethod>(CalculationMethod.WEIGHT);
@@ -30,6 +107,8 @@ const App: React.FC = () => {
   const [loadingGuide, setLoadingGuide] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [showHelperModal, setShowHelperModal] = useState(false);
+  const [showTcmDetailModal, setShowTcmDetailModal] = useState(false);
+  const [tcmDetailHtml, setTcmDetailHtml] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<0 | 1>(0);
   const pagerRef = useRef<HTMLDivElement>(null);
   const [pagerIndex, setPagerIndex] = useState<0 | 1 | 2 | 3>(1);
@@ -48,6 +127,7 @@ const App: React.FC = () => {
   const helperMovedRef = useRef(false);
   const helperPosRef = useRef({ x: 0, y: 0 });
   const helperDirRef = useRef<'right' | 'down' | 'left' | 'up'>('down');
+  const tcmMedicineInfoSrcDoc = useMemo(() => injectTcmSwipeBridge(tcmMedicineInfoHtml), [tcmMedicineInfoHtml]);
 
   // Clear result and guide when method changes
   useEffect(() => {
@@ -132,8 +212,48 @@ const App: React.FC = () => {
     return () => el.removeEventListener('transitionend', handleTransitionEnd);
   }, []);
 
+  useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data as any;
+      if (!data || (data.__LD_TCM__ !== 'swipe' && data.__LD_TCM__ !== 'open')) return;
+      if (data.__LD_TCM__ === 'open') {
+        const link = data.link;
+        if (typeof link !== 'string') return;
+        const html = tcmDetailPages[link];
+        if (!html) return;
+        setTcmDetailHtml(html);
+        setShowTcmDetailModal(true);
+        return;
+      }
+
+      if (showTcmDetailModal) return;
+      if (activePage !== 1) return;
+      if (data.dir !== 'left' && data.dir !== 'right') return;
+      const current = pagerIndexRef.current;
+
+      if (data.dir === 'left') {
+        setActivePage(0);
+        const nextIndex: 0 | 1 | 2 | 3 = current === 0 ? 1 : 3;
+        setPagerIndexWithTransform(nextIndex, true);
+        return;
+      }
+
+      setActivePage(0);
+      if (current === 0) {
+        setPagerIndexWithTransform(2, false);
+        requestAnimationFrame(() => setPagerIndexWithTransform(1, true));
+        return;
+      }
+
+      setPagerIndexWithTransform(1, true);
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [activePage, showTcmDetailModal]);
+
   const handlePagerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (showGuideModal || showHelperModal) return;
+    if (showGuideModal || showHelperModal || showTcmDetailModal) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement | null;
     if (target && target.closest('input, textarea, select, button, a')) return;
@@ -189,12 +309,20 @@ const App: React.FC = () => {
     const width = window.innerWidth;
     const dx = pagerDxRef.current;
     const threshold = width * 0.18;
-    let nextIndex: 0 | 1 | 2 | 3 = pagerIndexAtStartRef.current;
-    if (dx < -threshold) nextIndex = Math.min(3, (nextIndex + 1) as 1 | 2 | 3) as 0 | 1 | 2 | 3;
-    if (dx > threshold) nextIndex = Math.max(0, (nextIndex - 1) as 0 | 1 | 2) as 0 | 1 | 2 | 3;
+    if (Math.abs(dx) <= threshold) {
+      setPagerIndexWithTransform(pagerIndexAtStartRef.current, true);
+      return;
+    }
 
-    const nextPage: 0 | 1 = nextIndex === 1 || nextIndex === 3 ? 0 : 1;
-    setActivePage(nextPage);
+    if (activePage === 0) {
+      const nextIndex: 0 | 1 | 2 | 3 = dx < 0 ? 2 : 0;
+      setActivePage(1);
+      setPagerIndexWithTransform(nextIndex, true);
+      return;
+    }
+
+    const nextIndex: 0 | 1 | 2 | 3 = dx < 0 ? 3 : 1;
+    setActivePage(0);
     setPagerIndexWithTransform(nextIndex, true);
   };
 
@@ -604,21 +732,7 @@ const App: React.FC = () => {
           <iframe
             className="w-full h-full border-0"
             sandbox="allow-scripts allow-same-origin allow-forms allow-modals"
-            srcDoc={tcmMedicineInfoHtml}
-          />
-          <div
-            className="absolute inset-y-0 left-0 w-8"
-            onPointerDown={handlePagerPointerDown}
-            onPointerMove={handlePagerPointerMove}
-            onPointerUp={handlePagerPointerUp}
-            onPointerCancel={handlePagerPointerUp}
-          />
-          <div
-            className="absolute inset-y-0 right-0 w-8"
-            onPointerDown={handlePagerPointerDown}
-            onPointerMove={handlePagerPointerMove}
-            onPointerUp={handlePagerPointerUp}
-            onPointerCancel={handlePagerPointerUp}
+            srcDoc={tcmMedicineInfoSrcDoc}
           />
         </div>
 
@@ -788,21 +902,7 @@ const App: React.FC = () => {
           <iframe
             className="w-full h-full border-0"
             sandbox="allow-scripts allow-same-origin allow-forms allow-modals"
-            srcDoc={tcmMedicineInfoHtml}
-          />
-          <div
-            className="absolute inset-y-0 left-0 w-8"
-            onPointerDown={handlePagerPointerDown}
-            onPointerMove={handlePagerPointerMove}
-            onPointerUp={handlePagerPointerUp}
-            onPointerCancel={handlePagerPointerUp}
-          />
-          <div
-            className="absolute inset-y-0 right-0 w-8"
-            onPointerDown={handlePagerPointerDown}
-            onPointerMove={handlePagerPointerMove}
-            onPointerUp={handlePagerPointerUp}
-            onPointerCancel={handlePagerPointerUp}
+            srcDoc={tcmMedicineInfoSrcDoc}
           />
         </div>
 
@@ -984,7 +1084,7 @@ const App: React.FC = () => {
         />
       </div>
 
-      <AiAdvisor />
+      {activePage === 0 && <AiAdvisor />}
 
       {/* 用药指导单弹窗 */}
       {showGuideModal && guide && result && (
@@ -1019,29 +1119,52 @@ const App: React.FC = () => {
           </div>
         </div>
       )}
-      
-      <button
-        ref={helperButtonRef}
-        type="button"
-        onPointerDown={handleHelperPointerDown}
-        onPointerMove={handleHelperPointerMove}
-        onPointerUp={handleHelperPointerUp}
-        onPointerCancel={handleHelperPointerUp}
-        className="fixed left-0 top-0 z-40 touch-none select-none"
-        style={{ width: 56, height: 56, willChange: 'transform' }}
-      >
-        <div className="w-full h-full rounded-full bg-white/50 backdrop-blur-md border border-white/70 shadow-lg opacity-55 hover:opacity-90 transition-opacity flex items-center justify-center">
-          <div className="relative w-10 h-10">
-            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 border border-amber-200"></div>
-            <div className="absolute -top-1 left-1 w-3 h-3 rounded-full bg-amber-200 border border-amber-300"></div>
-            <div className="absolute -top-1 right-1 w-3 h-3 rounded-full bg-amber-200 border border-amber-300"></div>
-            <div className="absolute left-3 top-4 w-1.5 h-1.5 rounded-full bg-slate-700"></div>
-            <div className="absolute right-3 top-4 w-1.5 h-1.5 rounded-full bg-slate-700"></div>
-            <div className="absolute left-1/2 top-6 -translate-x-1/2 w-2.5 h-2 rounded-full bg-rose-200"></div>
-            <div className="absolute left-1/2 top-[29px] -translate-x-1/2 w-4 h-3 rounded-b-full border-b-2 border-slate-600"></div>
+
+      {showTcmDetailModal && tcmDetailHtml && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center">
+          <div className="bg-white w-[96vw] h-[90vh] max-w-5xl rounded-2xl overflow-hidden shadow-2xl relative">
+            <button
+              onClick={() => {
+                setShowTcmDetailModal(false);
+                setTcmDetailHtml(null);
+              }}
+              className="absolute top-3 right-3 bg-gray-800 text-white px-3 py-1 rounded-full text-sm"
+            >
+              关闭
+            </button>
+            <iframe
+              className="w-full h-full"
+              sandbox="allow-scripts allow-same-origin allow-modals"
+              srcDoc={tcmDetailHtml}
+            />
           </div>
         </div>
-      </button>
+      )}
+      
+      {activePage === 0 && (
+        <button
+          ref={helperButtonRef}
+          type="button"
+          onPointerDown={handleHelperPointerDown}
+          onPointerMove={handleHelperPointerMove}
+          onPointerUp={handleHelperPointerUp}
+          onPointerCancel={handleHelperPointerUp}
+          className="fixed left-0 top-0 z-40 touch-none select-none"
+          style={{ width: 56, height: 56, willChange: 'transform' }}
+        >
+          <div className="w-full h-full rounded-full bg-white/50 backdrop-blur-md border border-white/70 shadow-lg opacity-55 hover:opacity-90 transition-opacity flex items-center justify-center">
+            <div className="relative w-10 h-10">
+              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 border border-amber-200"></div>
+              <div className="absolute -top-1 left-1 w-3 h-3 rounded-full bg-amber-200 border border-amber-300"></div>
+              <div className="absolute -top-1 right-1 w-3 h-3 rounded-full bg-amber-200 border border-amber-300"></div>
+              <div className="absolute left-3 top-4 w-1.5 h-1.5 rounded-full bg-slate-700"></div>
+              <div className="absolute right-3 top-4 w-1.5 h-1.5 rounded-full bg-slate-700"></div>
+              <div className="absolute left-1/2 top-6 -translate-x-1/2 w-2.5 h-2 rounded-full bg-rose-200"></div>
+              <div className="absolute left-1/2 top-[29px] -translate-x-1/2 w-4 h-3 rounded-b-full border-b-2 border-slate-600"></div>
+            </div>
+          </div>
+        </button>
+      )}
     </div>
   );
 };
